@@ -1,0 +1,22 @@
+# EC2: Django/Gunicorn + Nginx. The database is Amazon RDS (DATABASE_URL in .env).
+services:
+  web:
+    build: .
+    env_file: .env
+    volumes:
+      - static:/app/staticfiles
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - static:/app/staticfiles:ro
+    depends_on:
+      - web
+    restart: unless-stopped
+
+volumes:
+  static:

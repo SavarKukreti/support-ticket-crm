@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load ticket_ui %}
+{% block title %}#{{ ticket.pk }} {{ ticket.subject }} · Support CRM{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'ticket-list' %}">Tickets</a></li>
+    <li class="breadcrumb-item active" aria-current="page">#{{ ticket.pk }}</li>
+  </ol>
+</nav>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h1 class="h4">{{ ticket.subject }}</h1>
+        <div class="small text-body-secondary mb-3">
+          Raised by {{ ticket.customer }} · {{ ticket.created_at|date:"j M Y, H:i" }}
+          {% if ticket.category %} · {{ ticket.category.name }}{% endif %}
+          {% for tag in ticket.tags.all %}<span class="badge rounded-pill text-bg-light border ms-1">{{ tag.name }}</span>{% endfor %}
+        </div>
+        <div style="white-space: pre-wrap">{{ ticket.description }}</div>
+      </div>
+    </div>
+
+    <h2 class="h5 mb-3">Conversation</h2>
+    <div id="comments" class="vstack gap-3 mb-3">
+      {% for comment in comments %}
+        {% include "tickets/_comment.html" %}
+      {% empty %}
+        <p id="no-comments" class="text-body-secondary">No replies yet.</p>
+      {% endfor %}
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <form hx-post="{% url 'ticket-comment' ticket.pk %}" hx-target="#comments" hx-swap="beforeend"
+              hx-on::after-request="if (event.detail.successful) { this.reset(); document.getElementById('no-comments')?.remove(); }">
+          <label class="form-label" for="id_body">Reply</label>
+          <textarea class="form-control mb-2" id="id_body" name="body" rows="3" required></textarea>
+          <div class="d-flex align-items-center">
+            {% if user.is_staff_role %}
+              <div class="form-check me-auto">
+                <input class="form-check-input" type="checkbox" id="id_is_internal" name="is_internal">
+                <label class="form-check-label" for="id_is_internal">Internal note (hidden from customer)</label>
+              </div>
+            {% endif %}
+            <button class="btn btn-primary ms-auto">Send</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    {% include "tickets/_panel.html" %}
+  </div>
+</div>
+{% endblock %}

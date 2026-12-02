@@ -1,0 +1,9 @@
+.venv
+.pgdata
+**/__pycache__
+**/*.pyc
+staticfiles
+.env
+.git
+deploy
+*.md

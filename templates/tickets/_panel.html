@@ -1,0 +1,96 @@
+{% load ticket_ui %}
+<div id="ticket-panel" hx-get="{% url 'ticket-panel' ticket.pk %}" hx-trigger="ticket-changed from:body" hx-swap="outerHTML">
+  {% if panel_error %}<div class="alert alert-danger py-2">{{ panel_error }}</div>{% endif %}
+
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <dl class="row mb-0 small">
+        <dt class="col-5">Status</dt>
+        <dd class="col-7"><span class="badge {{ ticket.status|status_class }}">{{ ticket.get_status_display }}</span></dd>
+
+        <dt class="col-5">Priority</dt>
+        <dd class="col-7">
+          {% if user.is_staff_role %}
+            <select class="form-select form-select-sm" name="priority" aria-label="Priority"
+                    hx-post="{% url 'ticket-priority' ticket.pk %}" hx-target="#ticket-panel" hx-swap="outerHTML">
+              {% for value, label in priorities %}
+                <option value="{{ value }}" {% if ticket.priority == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          {% else %}
+            <span class="badge {{ ticket.priority|priority_class }}">{{ ticket.get_priority_display }}</span>
+          {% endif %}
+        </dd>
+
+        <dt class="col-5">Assignee</dt>
+        <dd class="col-7">
+          {% if user.is_staff_role %}
+            <select class="form-select form-select-sm" name="assignee" aria-label="Assignee"
+                    hx-post="{% url 'ticket-assign' ticket.pk %}" hx-target="#ticket-panel" hx-swap="outerHTML">
+              <option value="">Unassigned</option>
+              {% for agent in agents %}
+                <option value="{{ agent.pk }}" {% if ticket.assignee_id == agent.pk %}selected{% endif %}>{{ agent }}</option>
+              {% endfor %}
+            </select>
+          {% else %}
+            {{ ticket.assignee|default:"Not yet assigned" }}
+          {% endif %}
+        </dd>
+      </dl>
+
+      {% if transitions %}
+        <hr>
+        <div class="small text-body-secondary mb-2">Move to</div>
+        <div class="d-flex flex-wrap gap-2">
+          {% for value, label in transitions %}
+            <button class="btn btn-sm btn-outline-secondary" hx-post="{% url 'ticket-transition' ticket.pk %}"
+                    hx-vals='{"status": "{{ value }}"}' hx-target="#ticket-panel" hx-swap="outerHTML">{{ label }}</button>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <h2 class="h6">SLA</h2>
+      {% with fr=ticket|first_response_state res=ticket|resolution_state %}
+      <dl class="row mb-0 small">
+        <dt class="col-5">First response</dt>
+        <dd class="col-7">
+          <span class="badge {{ fr|sla_class }}">{{ fr|sla_label }}</span>
+          <div class="text-body-secondary">
+            {% if ticket.first_responded_at %}Replied {{ ticket.first_responded_at|date:"j M, H:i" }}
+            {% elif ticket.first_response_due %}Due {{ ticket.first_response_due|date:"j M, H:i" }}{% endif %}
+          </div>
+        </dd>
+        <dt class="col-5">Resolution</dt>
+        <dd class="col-7">
+          <span class="badge {{ res|sla_class }}">{{ res|sla_label }}</span>
+          <div class="text-body-secondary">
+            {% if ticket.resolved_at %}Resolved {{ ticket.resolved_at|date:"j M, H:i" }}
+            {% elif ticket.resolution_due %}Due {{ ticket.resolution_due|date:"j M, H:i" }}{% endif %}
+          </div>
+        </dd>
+      </dl>
+      {% endwith %}
+    </div>
+  </div>
+
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <h2 class="h6">History</h2>
+      <ul class="list-unstyled small mb-0">
+        {% for event in events %}
+          <li class="mb-1">
+            <span class="text-body-secondary">{{ event.created_at|date:"j M, H:i" }}</span>
+            {{ event.actor|default:"System" }} · {{ event.get_action_display|lower }}
+            {% if event.from_value or event.to_value %}
+              <span class="text-body-secondary">{% if event.from_value %}{{ event.from_value }} → {% endif %}{{ event.to_value }}</span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>

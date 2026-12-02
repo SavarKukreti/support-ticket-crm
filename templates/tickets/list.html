@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Tickets · Support CRM{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3">
+  <h1 class="h3 mb-0 me-auto">Tickets</h1>
+  <a class="btn btn-primary" href="{% url 'ticket-create' %}">New ticket</a>
+</div>
+
+<form id="filters" class="row g-2 align-items-end mb-3"
+      hx-get="{% url 'ticket-list' %}" hx-target="#ticket-table" hx-swap="outerHTML"
+      hx-trigger="input changed delay:300ms from:#q, change, submit"
+      hx-push-url="true" hx-indicator="#loading">
+  <div class="col-12 col-lg-4">
+    <label class="form-label small text-body-secondary" for="q">Search</label>
+    <input class="form-control" type="search" id="q" name="q" value="{{ filters.q }}"
+           placeholder='Words, "a phrase", -exclude, or #id' autocomplete="off">
+  </div>
+  <div class="col-6 col-lg-2">
+    <label class="form-label small text-body-secondary" for="f-status">Status</label>
+    <select class="form-select" id="f-status" name="status">
+      <option value="">Any</option>
+      {% for value, label in statuses %}
+        <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-lg-2">
+    <label class="form-label small text-body-secondary" for="f-priority">Priority</label>
+    <select class="form-select" id="f-priority" name="priority">
+      <option value="">Any</option>
+      {% for value, label in priorities %}
+        <option value="{{ value }}" {% if filters.priority == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% if user.is_staff_role %}
+  <div class="col-6 col-lg-2">
+    <label class="form-label small text-body-secondary" for="f-assignee">Assignee</label>
+    <select class="form-select" id="f-assignee" name="assignee">
+      <option value="">Anyone</option>
+      <option value="me" {% if filters.assignee == "me" %}selected{% endif %}>Me</option>
+      <option value="none" {% if filters.assignee == "none" %}selected{% endif %}>Unassigned</option>
+      {% for agent in agents %}
+        <option value="{{ agent.pk }}" {% if filters.assignee == agent.pk|stringformat:"s" %}selected{% endif %}>{{ agent }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% endif %}
+  <div class="col-6 col-lg-2">
+    <label class="form-label small text-body-secondary" for="f-sla">SLA</label>
+    <select class="form-select" id="f-sla" name="sla">
+      <option value="">Any</option>
+      <option value="breached" {% if filters.sla == "breached" %}selected{% endif %}>Breached</option>
+      <option value="at_risk" {% if filters.sla == "at_risk" %}selected{% endif %}>At risk</option>
+      <option value="on_track" {% if filters.sla == "on_track" %}selected{% endif %}>On track</option>
+    </select>
+  </div>
+  <noscript><div class="col-auto"><button class="btn btn-outline-secondary">Apply</button></div></noscript>
+</form>
+
+<div class="card shadow-sm">
+  <div class="position-relative">
+    <div id="loading" class="htmx-indicator position-absolute top-0 end-0 m-2">
+      <div class="spinner-border spinner-border-sm text-secondary" role="status"><span class="visually-hidden">Loading</span></div>
+    </div>
+    {% include "tickets/_table.html" %}
+  </div>
+</div>
+{% endblock %}
